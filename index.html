@@ -50,7 +50,7 @@ small{color:var(--mu)}input[type=range]{width:100%}
 <canvas id="cv" width="640" height="680"></canvas>
 <div style="margin-top:6px">
 <button id="start">Start GPS</button><button class="s" id="stop">Stop</button>
-<button class="s" id="rec">Track record: OFF</button><button class="s" id="prev">&laquo; Pichla</button><button class="s" id="next">Agla vertex &raquo;</button>
+<button class="s" id="rec">Track record: OFF</button><button class="s" id="prev">&laquo; Pichla</button><button class="s" id="next">Agla vertex &raquo;</button><button class="s" id="zm">Zoom: sab</button><button id="anc" style="background:#c0392b">Mai is corner par hu ✓</button>
 </div>
 <div class="g" style="margin-top:8px">
 <div><div class="k">GPS accuracy</div><div class="v" id="acc">-</div></div>
@@ -60,6 +60,7 @@ small{color:var(--mu)}input[type=range]{width:100%}
 <div><div class="k">Nearest line se doori</div><div class="v" id="xt">-</div></div>
 <div><div class="k">Kavrej (track vs polygon)</div><div class="v" id="cov">-</div></div>
 </div>
+<div style="margin-top:8px"><span class="k">Pahunch seema: <b id="arrv">1.5</b> m (3 baar lagatar andar rahne par agla corner)</span><input type="range" id="arr" min="0.5" max="3" step="0.1" value="1.5"></div>
 <div style="margin-top:8px"><span class="k">Matching tolerance: <b id="tolv">3</b> m</span><input type="range" id="tol" min="1" max="8" step="0.5" value="3"></div>
 </div>
 <div class="card">
@@ -69,7 +70,7 @@ small{color:var(--mu)}input[type=range]{width:100%}
 </div>
 <script>
 (function(){
-var P=[],T=[],pos=null,tgt=0,wid=null,rec=false,o={lat:0,lon:0};
+var smLa=null,smLo=null,smT=0,rej=0,buf=[],hit=0,zp=false,P=[],T=[],pos=null,tgt=0,wid=null,rec=false,o={lat:0,lon:0};
 var $=function(i){return document.getElementById(i)};
 var cv=$("cv"),cx=cv.getContext("2d");
 function proj(la,lo){return{x:(lo-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(la-o.lat)*110574}}
@@ -81,8 +82,8 @@ if(P.length>1){var f=P[0],l=P[P.length-1];if(Math.hypot(f.x-l.x,f.y-l.y)<0.01)P.
 tgt=0;T=T.map(function(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;q.t=p.t;return q});info();draw();st()}
 function area(){var a=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];a+=p.x*q.y-q.x*p.y}return Math.abs(a)/2}
 function peri(){var s=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];s+=Math.hypot(p.x-q.x,p.y-q.y)}return s}
-function info(){if(P.length<3){$("info").textContent=P.length+" point(s). Polygon ke liye kam se kam 3 chahiye."||"";return}
-var A=area(),L=peri(),w=2*A/L;$("info").innerHTML=P.length+" vertex, kshetrafal "+A.toFixed(1)+" m², parimeter "+L.toFixed(1)+" m, aukat chaudai ≈ "+w.toFixed(1)+" m"+(w<3?' <span class="w">⚠ Polygon bahut patla hai (GPS accuracy ~3 m se kam). Line ke upar hi chalein; aane-jaane ka path rakhein.</span>':"")}
+function info(){var ex=0;if(P.length){var xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y});ex=Math.max(Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys))}if(P.length<3){$("info").textContent=P.length+" point(s). Polygon ke liye kam se kam 3 chahiye."||"";return}
+var A=area(),L=peri(),w=2*A/L;$("info").innerHTML=P.length+" vertex, kshetrafal "+A.toFixed(1)+" m², parimeter "+L.toFixed(1)+" m, aukat chaudai ≈ "+w.toFixed(1)+" m"+(ex<3?' <span class="w">⚠ Polygon ka size sirf '+ex.toFixed(1)+' m hai. Agar asli polygon bada hai, to 1B me "asli doori (m)" galat hai.</span> ':"")+(w<3?' <span class="w">⚠ Polygon bahut patla hai (GPS accuracy ~3 m se kam). Line ke upar hi chalein; aane-jaane ka path rakhein.</span>':"")}
 function segD(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
 function edgeD(p){var m=1e9,n=P.length;for(var i=0;i<n;i++){m=Math.min(m,segD(p,P[i],P[(i+1)%n]))}return m}
 function inside(p){var c=false,n=P.length;for(var i=0,j=n-1;i<n;j=i++){if((P[i].y>p.y)!=(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c}return c}
@@ -92,9 +93,9 @@ function cover(){if(P.length<2||!T.length)return null;var tol=+$("tol").value,n=
 for(var i=0;i<n;i++){var a=P[i],b=P[(i+1)%n],l=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.ceil(l));
 for(var s=0;s<k;s++){var q={x:a.x+(b.x-a.x)*s/k,y:a.y+(b.y-a.y)*s/k};tot++;var m=1e9;for(var j=0;j<T.length;j++){var d=Math.hypot(q.x-T[j].x,q.y-T[j].y);if(d<m)m=d;if(m<=tol)break}if(m<=tol)ok++}}
 return tot?ok/tot*100:null}
-function draw(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);var pts=P.concat(T);if(pos)pts.push(pos);if(!pts.length){cx.fillStyle="#888";cx.font="24px sans-serif";cx.fillText("Points load karein",20,40);return}
+function draw(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);var pts=P.concat(T);if(pos&&!zp)pts.push(pos);if(!pts.length){cx.fillStyle="#888";cx.font="24px sans-serif";cx.fillText("Points load karein",20,40);return}
 var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
-var pad=40,sw=Math.max(x1-x0,8),sh=Math.max(y1-y0,8),sc=Math.min((W-2*pad)/sw,(H-2*pad)/sh),cxm=(x0+x1)/2,cym=(y0+y1)/2;
+var pad=40,sw=Math.max(x1-x0,zp?2:8),sh=Math.max(y1-y0,zp?2:8),sc=Math.min((W-2*pad)/sw,(H-2*pad)/sh),cxm=(x0+x1)/2,cym=(y0+y1)/2;
 function X(p){return W/2+(p.x-cxm)*sc}function Y(p){return H/2-(p.y-cym)*sc}
 var cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue("--ac").trim()||"#1f7a4d",tx=cs.getPropertyValue("--tx").trim()||"#222",wa=cs.getPropertyValue("--wa").trim()||"#c0392b";
 if(P.length>1){cx.beginPath();P.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.closePath();cx.fillStyle=cs.getPropertyValue("--pl").trim()||"#1f7a4d33";cx.fill();cx.lineWidth=3;cx.strokeStyle=ac;cx.stroke()}
@@ -103,18 +104,31 @@ P.forEach(function(p,i){cx.beginPath();cx.arc(X(p),Y(p),i===tgt?11:6,0,7);cx.fil
 if(pos){if(P[tgt]){cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(X(pos),Y(pos));cx.lineTo(X(P[tgt]),Y(P[tgt]));cx.strokeStyle=wa;cx.lineWidth=2;cx.stroke();cx.setLineDash([])}
 cx.beginPath();cx.arc(X(pos),Y(pos),Math.max(4,(pos.acc||3)*sc),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(pos),Y(pos),8,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke()}
 cx.fillStyle=tx;cx.font="18px sans-serif";var m=Math.pow(10,Math.floor(Math.log10(60/sc))),bar=m*sc;cx.fillRect(14,H-22,bar,4);cx.fillText(m+" m",14,H-30)}
-function upd(){if(pos){$("acc").textContent=pos.acc.toFixed(1)+" m";$("acc").className="v"+(pos.acc>6?" w":"")}
-if(P.length){$("tv").textContent="#"+(tgt+1)+" / "+P.length;if(pos){var t=P[tgt],d=Math.hypot(t.x-pos.x,t.y-pos.y);$("dist").textContent=d<1.5?"✓ pahunch gaye":d.toFixed(1)+" m, "+dir(t.x-pos.x,t.y-pos.y);if(P.length>=3){$("pos").textContent=inside(pos)?"Andar":"Bahar";$("xt").textContent=edgeD(pos).toFixed(1)+" m"}}}
+function upd(){if(pos){$("acc").textContent=pos.acc.toFixed(1)+" m ("+pos.n+" fix)";$("acc").className="v"+(pos.acc>6?" w":"")}
+if(P.length){$("tv").textContent="#"+(tgt+1)+" / "+P.length;if(pos){var t=P[tgt],d=Math.hypot(t.x-pos.x,t.y-pos.y);$("dist").textContent=d<R()?"✓ pahunch gaye":d.toFixed(1)+" m, "+dir(t.x-pos.x,t.y-pos.y);if(P.length>=3){$("pos").textContent=inside(pos)?"Andar":"Bahar";$("xt").textContent=edgeD(pos).toFixed(1)+" m"}}}
 var c=cover();$("cov").textContent=c==null?"-":c.toFixed(0)+" %";$("out").value=T.length?"lat,lon\n"+T.map(function(p){return p.la.toFixed(7)+","+p.lo.toFixed(7)}).join("\n"):"";draw()}
-function onpos(g){var la=g.coords.latitude,lo=g.coords.longitude;if(!P.length&&!T.length)o={lat:la,lon:lo};var q=proj(la,lo);q.la=la;q.lo=lo;q.acc=g.coords.accuracy;pos=q;
-if(rec&&q.acc<=10){var l=T[T.length-1];if(!l||Math.hypot(l.x-q.x,l.y-q.y)>=1){T.push({x:q.x,y:q.y,la:la,lo:lo,t:Date.now()})}}
-if(P[tgt]&&Math.hypot(P[tgt].x-q.x,P[tgt].y-q.y)<1.5&&tgt<P.length-1&&P.length>1){tgt++}
+function R(){return +$("arr").value}
+function onpos(g){var la=g.coords.longitude,ac=g.coords.accuracy;la=g.coords.latitude;var lo=g.coords.longitude;if(ac>30)return;
+if(!P.length&&!T.length&&!buf.length)o={lat:la,lon:lo};
+var now=Date.now();buf.push({la:la,lo:lo,ac:ac,t:now});buf=buf.filter(function(b){return now-b.t<=8000}).slice(-8);
+var sw=0,sla=0,slo=0,mn=1e9;buf.forEach(function(b){var w=1/(b.ac*b.ac);sw+=w;sla+=w*b.la;slo+=w*b.lo;mn=Math.min(mn,b.ac)});
+la=sla/sw;lo=slo/sw;var ae=Math.max(mn*0.7,1/Math.sqrt(sw));
+if(smLa==null){smLa=la;smLo=lo}else{var qq=proj(la,lo),pp=proj(smLa,smLo),dd=Math.hypot(qq.x-pp.x,qq.y-pp.y),dt=Math.max(0.5,(now-smT)/1000);
+if(dd>2.5*dt+4&&rej<3){rej++}else{rej=0;var al=dd<ae*0.5?0.1:0.35;smLa+=al*(la-smLa);smLo+=al*(lo-smLo)}}
+smT=now;la=smLa;lo=smLo;var q=proj(la,lo);q.la=la;q.lo=lo;q.acc=ae;q.n=buf.length;pos=q;
+if(rec&&q.acc<=10){var l=T[T.length-1];if(!l||Math.hypot(l.x-q.x,l.y-q.y)>=1){T.push({x:q.x,y:q.y,la:la,lo:lo,t:now})}}
+if(P[tgt]&&P.length>1&&Math.hypot(P[tgt].x-q.x,P[tgt].y-q.y)<R()){hit++;if(hit>=3&&tgt<P.length-1){tgt++;hit=0}}else hit=0;
 upd()}
 $("start").onclick=function(){if(!navigator.geolocation){alert("GPS support nahi hai");return}if(location.protocol!=="https:"&&location.hostname!=="localhost"){alert("Yeh page https website se nahi khula hai (file/WhatsApp se khola gaya). GPS ke liye isse GitHub Pages jaisi https site par rakhein.");return}if(wid!=null)return;wid=navigator.geolocation.watchPosition(onpos,function(e){alert("GPS error: "+e.message+" (Chrome me link kholein aur Location allow karein)")},{enableHighAccuracy:true,maximumAge:0,timeout:20000})};
-$("stop").onclick=function(){if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}};
+$("stop").onclick=function(){buf=[];smLa=null;if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}};
 $("rec").onclick=function(){rec=!rec;this.textContent="Track record: "+(rec?"ON":"OFF")};
 $("next").onclick=function(){if(P.length){tgt=(tgt+1)%P.length;upd()}};
 $("prev").onclick=function(){if(P.length){tgt=(tgt-1+P.length)%P.length;upd()}};
+$("arr").oninput=function(){$("arrv").textContent=this.value};$("zm").onclick=function(){zp=!zp;this.textContent="Zoom: "+(zp?"polygon":"sab");draw()};$("anc").onclick=function(){if(!pos||!P[tgt]){alert("Pehle Start GPS karein aur polygon load karein");return}
+var dx=pos.x-P[tgt].x,dy=pos.y-P[tgt].y,cs=111320*Math.cos(o.lat*Math.PI/180);
+P.forEach(function(p){p.x+=dx;p.y+=dy;p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});
+$("pts").value=P.map(function(p){return p.la.toFixed(7)+", "+p.lo.toFixed(7)}).join("\n");st();hit=0;
+if(tgt<P.length-1)tgt++;upd()};
 $("load").onclick=build;$("tol").oninput=function(){$("tolv").textContent=this.value;upd()};
 $("clr").onclick=function(){$("pts").value="";P=[];info();st();draw()};
 $("clrt").onclick=function(){T=[];upd()};
