@@ -50,7 +50,7 @@ small{color:var(--mu)}input[type=range]{width:100%}
 <canvas id="cv" width="640" height="680"></canvas>
 <div style="margin-top:6px">
 <button id="start">Start GPS</button><button class="s" id="stop">Stop</button>
-<button class="s" id="rec">Track record: OFF</button><button class="s" id="prev">&laquo; Pichla</button><button class="s" id="next">Agla vertex &raquo;</button><button class="s" id="zm">Zoom: sab</button><button id="anc" style="background:#c0392b">Mai is corner par hu ✓</button>
+<button class="s" id="rec">Track record: OFF</button><button class="s" id="prev">&laquo; Pichla</button><button class="s" id="next">Agla vertex &raquo;</button><button class="s" id="zi">＋</button><button class="s" id="zo">－</button><button class="s" id="fl">Follow: ON</button><button class="s" id="zm">Polygon par</button><button id="anc" style="background:#c0392b">Mai is corner par hu ✓</button>
 </div>
 <div class="g" style="margin-top:8px">
 <div><div class="k">GPS accuracy</div><div class="v" id="acc">-</div></div>
@@ -70,7 +70,7 @@ small{color:var(--mu)}input[type=range]{width:100%}
 </div>
 <script>
 (function(){
-var smLa=null,smLo=null,smT=0,rej=0,buf=[],hit=0,zp=false,P=[],T=[],pos=null,tgt=0,wid=null,rec=false,o={lat:0,lon:0};
+var dpos=null,hd=null,view={set:false,sc:20,cx:0,cy:0},follow=true,smLa=null,smLo=null,smT=0,rej=0,buf=[],hit=0,zp=false,P=[],T=[],pos=null,tgt=0,wid=null,rec=false,o={lat:0,lon:0};
 var $=function(i){return document.getElementById(i)};
 var cv=$("cv"),cx=cv.getContext("2d");
 function proj(la,lo){return{x:(lo-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(la-o.lat)*110574}}
@@ -79,7 +79,7 @@ function parse(t){var r=[];t.split(/\n/).forEach(function(l){var m=l.match(/-?\d
 function build(){var r=parse($("pts").value);if(!r.length){P=[];draw();$("info").textContent="";return}
 o={lat:r[0].la,lon:r[0].lo};P=r.map(function(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;return q});
 if(P.length>1){var f=P[0],l=P[P.length-1];if(Math.hypot(f.x-l.x,f.y-l.y)<0.01)P.pop()}
-tgt=0;T=T.map(function(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;q.t=p.t;return q});info();draw();st()}
+view.set=false;dpos=null;tgt=0;T=T.map(function(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;q.t=p.t;return q});info();draw();st()}
 function area(){var a=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];a+=p.x*q.y-q.x*p.y}return Math.abs(a)/2}
 function peri(){var s=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];s+=Math.hypot(p.x-q.x,p.y-q.y)}return s}
 function info(){var ex=0;if(P.length){var xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y});ex=Math.max(Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys))}if(P.length<3){$("info").textContent=P.length+" point(s). Polygon ke liye kam se kam 3 chahiye."||"";return}
@@ -93,22 +93,23 @@ function cover(){if(P.length<2||!T.length)return null;var tol=+$("tol").value,n=
 for(var i=0;i<n;i++){var a=P[i],b=P[(i+1)%n],l=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.ceil(l));
 for(var s=0;s<k;s++){var q={x:a.x+(b.x-a.x)*s/k,y:a.y+(b.y-a.y)*s/k};tot++;var m=1e9;for(var j=0;j<T.length;j++){var d=Math.hypot(q.x-T[j].x,q.y-T[j].y);if(d<m)m=d;if(m<=tol)break}if(m<=tol)ok++}}
 return tot?ok/tot*100:null}
+function fit(){var q=P.length?P:(pos?[pos]:[]);if(!q.length)return;var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;q.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+var sw=Math.max(x1-x0,8),sh=Math.max(y1-y0,8);view.sc=Math.min((cv.width-80)/sw,(cv.height-80)/sh);view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.set=true}
 function draw(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);var pts=P.concat(T);if(pos&&!zp)pts.push(pos);if(!pts.length){cx.fillStyle="#888";cx.font="24px sans-serif";cx.fillText("Points load karein",20,40);return}
-var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
-var pad=40,sw=Math.max(x1-x0,zp?2:8),sh=Math.max(y1-y0,zp?2:8),sc=Math.min((W-2*pad)/sw,(H-2*pad)/sh),cxm=(x0+x1)/2,cym=(y0+y1)/2;
+if(!view.set)fit();var sc=view.sc,cxm=view.cx,cym=view.cy,pad=40;if(follow&&dpos){cxm=dpos.x;cym=dpos.y}
 function X(p){return W/2+(p.x-cxm)*sc}function Y(p){return H/2-(p.y-cym)*sc}
 var cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue("--ac").trim()||"#1f7a4d",tx=cs.getPropertyValue("--tx").trim()||"#222",wa=cs.getPropertyValue("--wa").trim()||"#c0392b";
 if(P.length>1){cx.beginPath();P.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.closePath();cx.fillStyle=cs.getPropertyValue("--pl").trim()||"#1f7a4d33";cx.fill();cx.lineWidth=3;cx.strokeStyle=ac;cx.stroke()}
 if(T.length>1){cx.beginPath();T.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.lineWidth=2;cx.strokeStyle="#e08a00";cx.stroke()}
 P.forEach(function(p,i){cx.beginPath();cx.arc(X(p),Y(p),i===tgt?11:6,0,7);cx.fillStyle=i===tgt?wa:ac;cx.fill();cx.fillStyle=tx;cx.font="20px sans-serif";cx.fillText(i+1,X(p)+9,Y(p)-9)});
-if(pos){if(P[tgt]){cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(X(pos),Y(pos));cx.lineTo(X(P[tgt]),Y(P[tgt]));cx.strokeStyle=wa;cx.lineWidth=2;cx.stroke();cx.setLineDash([])}
-cx.beginPath();cx.arc(X(pos),Y(pos),Math.max(4,(pos.acc||3)*sc),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(pos),Y(pos),8,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke()}
+if(pos){var q0=dpos||pos;if(P[tgt]){cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(X(q0),Y(q0));cx.lineTo(X(P[tgt]),Y(P[tgt]));cx.strokeStyle=wa;cx.lineWidth=2;cx.stroke();cx.setLineDash([])}
+cx.beginPath();cx.arc(X(q0),Y(q0),Math.max(4,(pos.acc||3)*sc),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(q0),Y(q0),8,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke();if(hd!=null){var a=hd*Math.PI/180,px=X(q0),py=Y(q0);cx.beginPath();cx.moveTo(px+Math.sin(a)*32,py-Math.cos(a)*32);cx.lineTo(px+Math.sin(a+2.5)*15,py-Math.cos(a+2.5)*15);cx.lineTo(px+Math.sin(a-2.5)*15,py-Math.cos(a-2.5)*15);cx.closePath();cx.fillStyle="#1a73e8";cx.fill()}}
 cx.fillStyle=tx;cx.font="18px sans-serif";var m=Math.pow(10,Math.floor(Math.log10(60/sc))),bar=m*sc;cx.fillRect(14,H-22,bar,4);cx.fillText(m+" m",14,H-30)}
 function upd(){if(pos){$("acc").textContent=pos.acc.toFixed(1)+" m ("+pos.n+" fix)";$("acc").className="v"+(pos.acc>6?" w":"")}
 if(P.length){$("tv").textContent="#"+(tgt+1)+" / "+P.length;if(pos){var t=P[tgt],d=Math.hypot(t.x-pos.x,t.y-pos.y);$("dist").textContent=d<R()?"✓ pahunch gaye":d.toFixed(1)+" m, "+dir(t.x-pos.x,t.y-pos.y);if(P.length>=3){$("pos").textContent=inside(pos)?"Andar":"Bahar";$("xt").textContent=edgeD(pos).toFixed(1)+" m"}}}
 var c=cover();$("cov").textContent=c==null?"-":c.toFixed(0)+" %";$("out").value=T.length?"lat,lon\n"+T.map(function(p){return p.la.toFixed(7)+","+p.lo.toFixed(7)}).join("\n"):"";draw()}
 function R(){return +$("arr").value}
-function onpos(g){var la=g.coords.longitude,ac=g.coords.accuracy;la=g.coords.latitude;var lo=g.coords.longitude;if(ac>30)return;
+function onpos(g){if(g.coords.heading!=null&&g.coords.speed>0.7)hd=g.coords.heading;var la=g.coords.longitude,ac=g.coords.accuracy;la=g.coords.latitude;var lo=g.coords.longitude;if(ac>30)return;
 if(!P.length&&!T.length&&!buf.length)o={lat:la,lon:lo};
 var now=Date.now();buf.push({la:la,lo:lo,ac:ac,t:now});buf=buf.filter(function(b){return now-b.t<=8000}).slice(-8);
 var sw=0,sla=0,slo=0,mn=1e9;buf.forEach(function(b){var w=1/(b.ac*b.ac);sw+=w;sla+=w*b.la;slo+=w*b.lo;mn=Math.min(mn,b.ac)});
@@ -124,7 +125,7 @@ $("stop").onclick=function(){buf=[];smLa=null;if(wid!=null){navigator.geolocatio
 $("rec").onclick=function(){rec=!rec;this.textContent="Track record: "+(rec?"ON":"OFF")};
 $("next").onclick=function(){if(P.length){tgt=(tgt+1)%P.length;upd()}};
 $("prev").onclick=function(){if(P.length){tgt=(tgt-1+P.length)%P.length;upd()}};
-$("arr").oninput=function(){$("arrv").textContent=this.value};$("zm").onclick=function(){zp=!zp;this.textContent="Zoom: "+(zp?"polygon":"sab");draw()};$("anc").onclick=function(){if(!pos||!P[tgt]){alert("Pehle Start GPS karein aur polygon load karein");return}
+$("arr").oninput=function(){$("arrv").textContent=this.value};$("zi").onclick=function(){view.sc*=1.5;draw()};$("zo").onclick=function(){view.sc/=1.5;draw()};$("fl").onclick=function(){follow=!follow;this.textContent="Follow: "+(follow?"ON":"OFF");draw()};$("zm").onclick=function(){follow=false;$("fl").textContent="Follow: OFF";fit();draw()};$("anc").onclick=function(){if(!pos||!P[tgt]){alert("Pehle Start GPS karein aur polygon load karein");return}
 var dx=pos.x-P[tgt].x,dy=pos.y-P[tgt].y,cs=111320*Math.cos(o.lat*Math.PI/180);
 P.forEach(function(p){p.x+=dx;p.y+=dy;p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});
 $("pts").value=P.map(function(p){return p.la.toFixed(7)+", "+p.lo.toFixed(7)}).join("\n");st();hit=0;
@@ -159,7 +160,9 @@ var la=g[0],lo=g[1];if(la>60&&lo<40){var c=la;la=lo;lo=c}
 var dp=Math.hypot(S.d[0].x-S.d[1].x,S.d[0].y-S.d[1].y);if(!dp){alert("Do alag corner tap karein");return}var k=m/dp;
 $("pts").value=S.v.map(function(p){var e=(p.x-S.mk.x)*k,n=-(p.y-S.mk.y)*k;return(la+n/110574).toFixed(7)+", "+(lo+e/(111320*Math.cos(la*Math.PI/180))).toFixed(7)}).join("\n");build();window.scrollTo(0,0)};
 try{var sv=localStorage.getItem("gwh_pts");if(sv){$("pts").value=sv;build()}}catch(e){}
-draw();window.addEventListener("resize",draw);
+window.addEventListener("deviceorientationabsolute",function(e){if(e.alpha!=null)hd=(360-e.alpha)%360},true);
+function tick(){if(pos){if(!dpos)dpos={x:pos.x,y:pos.y};var dx=pos.x-dpos.x,dy=pos.y-dpos.y;if(Math.abs(dx)+Math.abs(dy)>0.005){dpos.x+=dx*0.12;dpos.y+=dy*0.12;draw()}}requestAnimationFrame(tick)}
+tick();draw();window.addEventListener("resize",draw);
 })();
 </script>
 </body>
