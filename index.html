@@ -5,164 +5,207 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geotag Walk Helper</title>
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--tx:#1d2a22;--mu:#5d6b62;--ac:#1f7a4d;--bd:#d9ded8;--wa:#c0392b;--pl:#1f7a4d33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11160f;--card:#1b231c;--tx:#e8efe9;--mu:#9fb0a4;--ac:#4cc58a;--bd:#2d3a2f;--wa:#ff7b6b;--pl:#4cc58a33}}
-:root[data-theme="dark"]{--bg:#11160f;--card:#1b231c;--tx:#e8efe9;--mu:#9fb0a4;--ac:#4cc58a;--bd:#2d3a2f;--wa:#ff7b6b;--pl:#4cc58a33}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,"Noto Sans Devanagari",sans-serif;padding:10px;max-width:640px;margin:auto}
+:root{--bg:#f3f5f1;--card:#fff;--tx:#1d2a22;--mu:#5d6b62;--ac:#1f7a4d;--bd:#d9ded8;--wa:#c0392b;--pl:#1f7a4d33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11160f;--card:#1b231c;--tx:#e8efe9;--mu:#9fb0a4;--ac:#2f9a63;--bd:#2d3a2f;--wa:#ff7b6b;--pl:#4cc58a33}}
+:root[data-theme="dark"]{--bg:#11160f;--card:#1b231c;--tx:#e8efe9;--mu:#9fb0a4;--ac:#2f9a63;--bd:#2d3a2f;--wa:#ff7b6b;--pl:#4cc58a33}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,"Noto Sans Devanagari",sans-serif;padding:10px;max-width:640px;margin:auto}
 h1{font-size:18px;margin:4px 0 8px}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
-textarea{width:100%;min-height:90px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font:12px monospace}
-button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 12px;font-size:14px;margin:3px 3px 0 0}
-button.s{background:var(--bd);color:var(--tx)}canvas{width:100%;height:340px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);display:block}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.k{color:var(--mu);font-size:12px}.v{font-size:17px;font-weight:600}.w{color:var(--wa)}
-small{color:var(--mu)}input[type=range]{width:100%}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;margin:3px 3px 0 0}button.s{background:var(--bd);color:var(--tx)}
+button.on{background:var(--ac);color:#fff}.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;margin:0;background:var(--bd);color:var(--tx)}.tabs button.on{background:var(--ac);color:#fff}
+textarea,input[type=number]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:14px monospace}textarea{min-height:80px}
+canvas{width:100%;display:block;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}#cv{height:auto;aspect-ratio:640/700}
+.sh{font-weight:700;margin-bottom:6px}.n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--ac);color:#fff;font-size:14px;margin-right:6px}
+.ban{background:#ffe9a8;color:#3a2e00;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-weight:600}
+.k{color:var(--mu);font-size:13px}.v{font-size:17px;font-weight:600}.big{font-size:34px;font-weight:800;line-height:1.1}.w{color:var(--wa)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.top{display:flex;gap:12px;align-items:center}
+summary{font-weight:600;padding:4px 0}input[type=range]{width:100%}
 </style>
 </head>
 <body>
 <h1>Geotag Walk Helper (Bhuvan Bhugram)</h1>
+<div class="tabs"><button id="t1" class="on">① Taiyari</button><button id="t2">② Chalna</button></div>
+
+<div id="v1">
 <div class="card">
-<b>1. Polygon ke points</b><br><small>Purane (Before) polygon ke Lat/Lon, har line me ek point. Ya KML / GeoJSON / CSV file chunein, ya site par khade hokar "GPS point jodein".</small>
-<textarea id="pts" placeholder="22.817403, 82.1369172&#10;22.817402, 82.1369178"></textarea>
-<button id="load">Points load karein</button>
-<button class="s" id="addgps">+ GPS point jodein</button>
-<button class="s" id="clr">Saaf karein</button>
-<input type="file" id="file" accept=".kml,.geojson,.json,.csv,.txt" style="margin-top:6px">
-<div id="info" class="k" style="margin-top:6px"></div>
-</div>
-<div class="card">
-<b>1B. Screenshot se polygon ke Lat/Lon nikalein</b><br><small>Bhugram me polygon wali map ka screenshot lein, aur wahin khade rahkar yahan GPS le lein. Phir neeche steps karein. Map ko north-up maana gaya hai (Leaflet map aisi hi hoti hai).</small>
-<input type="file" id="shot" accept="image/*" style="margin:6px 0">
-<canvas id="sc" width="640" height="400" style="height:auto"></canvas>
-<div>
-<button class="s" id="mv">① Polygon ke corner tap karein</button>
-<button class="s" id="mm">② Marker ki nok tap karein</button>
-<button class="s" id="md">③ Do corner (jinka asli fasla pata ho)</button>
-<button class="s" id="mu">Pichla hatayein</button>
-</div>
-<div class="k" id="smode" style="margin:4px 0">Pehle photo chunein.</div>
-<div class="g">
-<div><div class="k">③ Un do corner ke beech asli doori (m)</div><input id="sdist" type="number" step="0.1" style="width:100%"></div>
-<div><div class="k">Marker ka GPS (lat, lon)</div><input id="mgps" style="width:100%" placeholder="22.81740, 82.13691"></div>
-</div>
-<button class="s" id="mg">Abhi ka GPS marker ke liye lein</button><button id="sgo">Points banayein</button>
-</div>
-<div class="card">
-<canvas id="cv" width="640" height="680"></canvas>
-<div style="margin-top:6px">
+<div class="sh"><span class="n">1</span>Start GPS</div>
 <button id="start">Start GPS</button><button class="s" id="stop">Stop</button>
-<button class="s" id="rec">Track record: OFF</button><button class="s" id="prev">&laquo; Pichla</button><button class="s" id="next">Agla vertex &raquo;</button><button class="s" id="zi">＋</button><button class="s" id="zo">－</button><button class="s" id="fl">Follow: ON</button><button class="s" id="zm">Polygon par</button><button id="anc" style="background:#c0392b">Mai is corner par hu ✓</button>
+<div class="k" id="gst" style="margin-top:6px">GPS band hai. Khule me khade hokar Start GPS dabayein.</div>
 </div>
-<div class="g" style="margin-top:8px">
-<div><div class="k">GPS accuracy</div><div class="v" id="acc">-</div></div>
-<div><div class="k">Target vertex</div><div class="v" id="tv">-</div></div>
-<div><div class="k">Doori / disha</div><div class="v" id="dist">-</div></div>
+<div class="card">
+<div class="sh"><span class="n">2</span>Bhugram map ka screenshot chunein</div>
+<input type="file" id="shot" accept="image/*">
+</div>
+<div class="card" id="wiz" hidden>
+<div class="ban" id="ban"></div>
+<canvas id="scv" width="640" height="400" style="height:auto"></canvas>
+<div><button class="s" id="bCor" hidden>✔ Corner ho gaye →</button><button class="s" id="mu" hidden>↶ Pichla hatayein</button></div>
+<div id="dRow" hidden style="margin-top:8px"><div class="k">Un do corner ke beech asli doori (meter)</div><input id="sdist" type="number" step="0.1" inputmode="decimal" placeholder="jaise 12.5"></div>
+<button id="bGps" hidden style="margin-top:8px">📍 Abhi ka GPS marker ke liye lein</button>
+<div class="k" id="gv"></div>
+<button id="bBuild" hidden style="margin-top:8px">✔ Points banayein</button>
+</div>
+<details class="card"><summary>Lat/Lon seedha paste karein ya file se (KML / GeoJSON / CSV)</summary>
+<textarea id="pts" placeholder="22.817403, 82.1369172&#10;22.817402, 82.1369178"></textarea>
+<button id="load">Points load karein</button><button class="s" id="clr">Saaf karein</button>
+<input type="file" id="file" accept=".kml,.geojson,.json,.csv,.txt" style="margin-top:6px">
+</details>
+</div>
+
+<div id="v2" hidden>
+<div class="card">
+<div class="top"><canvas id="ar" width="150" height="150" style="width:110px;height:110px;flex:none"></canvas>
+<div style="flex:1"><div class="k" id="tvl">Target corner</div><div class="big" id="dist">-</div><div class="k" id="dtx"></div><div class="k">GPS accuracy: <b id="acc">-</b></div></div></div>
+</div>
+<div class="card">
+<canvas id="cv" width="640" height="700"></canvas>
+<div style="margin-top:6px">
+<button class="s" id="prev">«</button><button class="s" id="next">Agla »</button>
+<button class="s" id="zi">＋</button><button class="s" id="zo">－</button>
+<button class="s" id="fl">Follow: ON</button><button class="s" id="zm">Polygon par</button>
+</div>
+<button id="anc" style="background:#c0392b;width:100%;margin-top:6px;padding:14px">Mai is corner par hu ✓</button>
+<div class="k" style="margin-top:4px">Jis corner par sach me khade hain, wahan yeh dabayein. Polygon wahin jam jayega aur agla corner target banega.</div>
+<div class="g">
 <div><div class="k">Polygon se sthiti</div><div class="v" id="pos">-</div></div>
 <div><div class="k">Nearest line se doori</div><div class="v" id="xt">-</div></div>
-<div><div class="k">Kavrej (track vs polygon)</div><div class="v" id="cov">-</div></div>
 </div>
-<div style="margin-top:8px"><span class="k">Pahunch seema: <b id="arrv">1.5</b> m (3 baar lagatar andar rahne par agla corner)</span><input type="range" id="arr" min="0.5" max="3" step="0.1" value="1.5"></div>
-<div style="margin-top:8px"><span class="k">Matching tolerance: <b id="tolv">3</b> m</span><input type="range" id="tol" min="1" max="8" step="0.5" value="3"></div>
+<div id="info" class="k" style="margin-top:6px"></div>
 </div>
-<div class="card">
-<b>Track (copy karne ke liye)</b>
-<textarea id="out" readonly placeholder="Recorded track yahan aayega"></textarea>
-<button class="s" id="copy">Copy</button><button class="s" id="clrt">Track saaf</button>
+<details class="card"><summary>Track aur settings</summary>
+<button class="s" id="rec">Track record: OFF</button><button class="s" id="clrt">Track saaf</button>
+<div class="k" style="margin-top:6px">Kavrej (track vs polygon): <b id="cov">-</b></div>
+<div class="k" style="margin-top:6px">Pahunch seema: <b id="arrv">1.5</b> m</div><input type="range" id="arr" min="0.5" max="3" step="0.1" value="1.5">
+<div class="k">Matching tolerance: <b id="tolv">3</b> m</div><input type="range" id="tol" min="1" max="8" step="0.5" value="3">
+<textarea id="out" readonly placeholder="Recorded track yahan aayega"></textarea><button class="s" id="copy">Copy</button>
+</details>
 </div>
+
 <script>
 (function(){
-var dpos=null,hd=null,view={set:false,sc:20,cx:0,cy:0},follow=true,smLa=null,smLo=null,smT=0,rej=0,buf=[],hit=0,zp=false,P=[],T=[],pos=null,tgt=0,wid=null,rec=false,o={lat:0,lon:0};
 var $=function(i){return document.getElementById(i)};
-var cv=$("cv"),cx=cv.getContext("2d");
+var P=[],T=[],pos=null,dpos=null,hd=null,tgt=0,wid=null,rec=false,follow=true,o={lat:0,lon:0};
+var view={set:false,sc:20,cx:0,cy:0},buf=[],smLa=null,smLo=null,smT=0,rej=0,hit=0,lastHd=-1,stg=0;
+var S={img:null,v:[],mk:null,d:[]},MG=null;
+var cv=$("cv"),cx=cv.getContext("2d"),scv=$("scv"),sx=scv.getContext("2d"),ar=$("ar"),ax=ar.getContext("2d");
 function proj(la,lo){return{x:(lo-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(la-o.lat)*110574}}
 function st(){try{localStorage.setItem("gwh_pts",$("pts").value)}catch(e){}}
+function R(){return +$("arr").value}
 function parse(t){var r=[];t.split(/\n/).forEach(function(l){var m=l.match(/-?\d+\.\d+/g);if(m&&m.length>=2){var a=+m[0],b=+m[1];if(a>60&&b<40){var c=a;a=b;b=c}r.push({la:a,lo:b})}});return r}
-function build(){var r=parse($("pts").value);if(!r.length){P=[];draw();$("info").textContent="";return}
-o={lat:r[0].la,lon:r[0].lo};P=r.map(function(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;return q});
-if(P.length>1){var f=P[0],l=P[P.length-1];if(Math.hypot(f.x-l.x,f.y-l.y)<0.01)P.pop()}
-view.set=false;dpos=null;tgt=0;T=T.map(function(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;q.t=p.t;return q});info();draw();st()}
+function rp(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;q.acc=p.acc;q.n=p.n;q.t=p.t;return q}
+function build(){var r=parse($("pts").value);if(!r.length){P=[];info();draw();return}
+o={lat:r[0].la,lon:r[0].lo};P=r.map(rp);if(P.length>1){var f=P[0],l=P[P.length-1];if(Math.hypot(f.x-l.x,f.y-l.y)<0.01)P.pop()}
+view.set=false;dpos=null;tgt=0;T=T.map(rp);if(pos)pos=rp(pos);info();st();draw()}
 function area(){var a=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];a+=p.x*q.y-q.x*p.y}return Math.abs(a)/2}
 function peri(){var s=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];s+=Math.hypot(p.x-q.x,p.y-q.y)}return s}
-function info(){var ex=0;if(P.length){var xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y});ex=Math.max(Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys))}if(P.length<3){$("info").textContent=P.length+" point(s). Polygon ke liye kam se kam 3 chahiye."||"";return}
-var A=area(),L=peri(),w=2*A/L;$("info").innerHTML=P.length+" vertex, kshetrafal "+A.toFixed(1)+" m², parimeter "+L.toFixed(1)+" m, aukat chaudai ≈ "+w.toFixed(1)+" m"+(ex<3?' <span class="w">⚠ Polygon ka size sirf '+ex.toFixed(1)+' m hai. Agar asli polygon bada hai, to 1B me "asli doori (m)" galat hai.</span> ':"")+(w<3?' <span class="w">⚠ Polygon bahut patla hai (GPS accuracy ~3 m se kam). Line ke upar hi chalein; aane-jaane ka path rakhein.</span>':"")}
+function info(){var ex=0;if(P.length){var xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y});ex=Math.max(Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys))}
+if(P.length<3){$("info").textContent=P.length+" point(s). Polygon ke liye kam se kam 3 chahiye.";return}
+var A=area(),L=peri(),w=2*A/L;$("info").innerHTML=P.length+" corner, kshetrafal "+A.toFixed(1)+" m², parimeter "+L.toFixed(1)+" m, chaudai ≈ "+w.toFixed(1)+" m"+(ex<3?' <span class="w">⚠ Polygon ka size sirf '+ex.toFixed(1)+' m hai. Agar asli polygon bada hai to "asli doori (m)" galat hai.</span>':"")+(w<3?' <span class="w">⚠ Polygon patla hai (GPS accuracy ~3 m se kam).</span>':"")}
 function segD(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
 function edgeD(p){var m=1e9,n=P.length;for(var i=0;i<n;i++){m=Math.min(m,segD(p,P[i],P[(i+1)%n]))}return m}
 function inside(p){var c=false,n=P.length;for(var i=0,j=n-1;i<n;j=i++){if((P[i].y>p.y)!=(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c}return c}
 var D=["उत्तर","उत्तर-पूर्व","पूर्व","दक्षिण-पूर्व","दक्षिण","दक्षिण-पश्चिम","पश्चिम","उत्तर-पश्चिम"];
-function dir(dx,dy){var a=Math.atan2(dx,dy)*180/Math.PI;a=(a+360)%360;return D[Math.round(a/45)%8]+" ("+Math.round(a)+"°)"}
+function brg(dx,dy){return(Math.atan2(dx,dy)*180/Math.PI+360)%360}
+function dir(a){return D[Math.round(a/45)%8]+" ("+Math.round(a)+"°)"}
 function cover(){if(P.length<2||!T.length)return null;var tol=+$("tol").value,n=P.length,tot=0,ok=0;
 for(var i=0;i<n;i++){var a=P[i],b=P[(i+1)%n],l=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.ceil(l));
 for(var s=0;s<k;s++){var q={x:a.x+(b.x-a.x)*s/k,y:a.y+(b.y-a.y)*s/k};tot++;var m=1e9;for(var j=0;j<T.length;j++){var d=Math.hypot(q.x-T[j].x,q.y-T[j].y);if(d<m)m=d;if(m<=tol)break}if(m<=tol)ok++}}
 return tot?ok/tot*100:null}
 function fit(){var q=P.length?P:(pos?[pos]:[]);if(!q.length)return;var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;q.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
 var sw=Math.max(x1-x0,8),sh=Math.max(y1-y0,8);view.sc=Math.min((cv.width-80)/sw,(cv.height-80)/sh);view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.set=true}
-function draw(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);var pts=P.concat(T);if(pos&&!zp)pts.push(pos);if(!pts.length){cx.fillStyle="#888";cx.font="24px sans-serif";cx.fillText("Points load karein",20,40);return}
-if(!view.set)fit();var sc=view.sc,cxm=view.cx,cym=view.cy,pad=40;if(follow&&dpos){cxm=dpos.x;cym=dpos.y}
+function draw(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);var pts=P.concat(T);if(pos)pts.push(pos);
+if(!pts.length){cx.fillStyle="#888";cx.font="26px sans-serif";cx.fillText("Pehle Taiyari me points banayein",20,50);return}
+if(!view.set)fit();var sc=view.sc,cxm=view.cx,cym=view.cy;if(follow&&dpos){cxm=dpos.x;cym=dpos.y}
 function X(p){return W/2+(p.x-cxm)*sc}function Y(p){return H/2-(p.y-cym)*sc}
 var cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue("--ac").trim()||"#1f7a4d",tx=cs.getPropertyValue("--tx").trim()||"#222",wa=cs.getPropertyValue("--wa").trim()||"#c0392b";
 if(P.length>1){cx.beginPath();P.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.closePath();cx.fillStyle=cs.getPropertyValue("--pl").trim()||"#1f7a4d33";cx.fill();cx.lineWidth=3;cx.strokeStyle=ac;cx.stroke()}
 if(T.length>1){cx.beginPath();T.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.lineWidth=2;cx.strokeStyle="#e08a00";cx.stroke()}
-P.forEach(function(p,i){cx.beginPath();cx.arc(X(p),Y(p),i===tgt?11:6,0,7);cx.fillStyle=i===tgt?wa:ac;cx.fill();cx.fillStyle=tx;cx.font="20px sans-serif";cx.fillText(i+1,X(p)+9,Y(p)-9)});
+P.forEach(function(p,i){cx.beginPath();cx.arc(X(p),Y(p),i===tgt?12:7,0,7);cx.fillStyle=i===tgt?wa:ac;cx.fill();cx.fillStyle=tx;cx.font="bold 24px sans-serif";cx.fillText(i+1,X(p)+10,Y(p)-10)});
 if(pos){var q0=dpos||pos;if(P[tgt]){cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(X(q0),Y(q0));cx.lineTo(X(P[tgt]),Y(P[tgt]));cx.strokeStyle=wa;cx.lineWidth=2;cx.stroke();cx.setLineDash([])}
-cx.beginPath();cx.arc(X(q0),Y(q0),Math.max(4,(pos.acc||3)*sc),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(q0),Y(q0),8,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke();if(hd!=null){var a=hd*Math.PI/180,px=X(q0),py=Y(q0);cx.beginPath();cx.moveTo(px+Math.sin(a)*32,py-Math.cos(a)*32);cx.lineTo(px+Math.sin(a+2.5)*15,py-Math.cos(a+2.5)*15);cx.lineTo(px+Math.sin(a-2.5)*15,py-Math.cos(a-2.5)*15);cx.closePath();cx.fillStyle="#1a73e8";cx.fill()}}
-cx.fillStyle=tx;cx.font="18px sans-serif";var m=Math.pow(10,Math.floor(Math.log10(60/sc))),bar=m*sc;cx.fillRect(14,H-22,bar,4);cx.fillText(m+" m",14,H-30)}
-function upd(){if(pos){$("acc").textContent=pos.acc.toFixed(1)+" m ("+pos.n+" fix)";$("acc").className="v"+(pos.acc>6?" w":"")}
-if(P.length){$("tv").textContent="#"+(tgt+1)+" / "+P.length;if(pos){var t=P[tgt],d=Math.hypot(t.x-pos.x,t.y-pos.y);$("dist").textContent=d<R()?"✓ pahunch gaye":d.toFixed(1)+" m, "+dir(t.x-pos.x,t.y-pos.y);if(P.length>=3){$("pos").textContent=inside(pos)?"Andar":"Bahar";$("xt").textContent=edgeD(pos).toFixed(1)+" m"}}}
-var c=cover();$("cov").textContent=c==null?"-":c.toFixed(0)+" %";$("out").value=T.length?"lat,lon\n"+T.map(function(p){return p.la.toFixed(7)+","+p.lo.toFixed(7)}).join("\n"):"";draw()}
-function R(){return +$("arr").value}
-function onpos(g){if(g.coords.heading!=null&&g.coords.speed>0.7)hd=g.coords.heading;var la=g.coords.longitude,ac=g.coords.accuracy;la=g.coords.latitude;var lo=g.coords.longitude;if(ac>30)return;
-if(!P.length&&!T.length&&!buf.length)o={lat:la,lon:lo};
+cx.beginPath();cx.arc(X(q0),Y(q0),Math.max(6,(pos.acc||3)*sc),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(q0),Y(q0),9,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke();
+if(hd!=null){var a=hd*Math.PI/180,px=X(q0),py=Y(q0);cx.beginPath();cx.moveTo(px+Math.sin(a)*34,py-Math.cos(a)*34);cx.lineTo(px+Math.sin(a+2.5)*16,py-Math.cos(a+2.5)*16);cx.lineTo(px+Math.sin(a-2.5)*16,py-Math.cos(a-2.5)*16);cx.closePath();cx.fillStyle="#1a73e8";cx.fill()}}
+cx.fillStyle=tx;cx.font="20px sans-serif";var m=Math.pow(10,Math.floor(Math.log10(70/sc))),bar=m*sc;cx.fillRect(14,H-24,bar,4);cx.fillText(m+" m",14,H-32)}
+function arrow(){var W=150,c=W/2;ax.clearRect(0,0,W,W);var cs=getComputedStyle(document.documentElement),tx=cs.getPropertyValue("--tx").trim()||"#222",ok="#2ecc71",wa=cs.getPropertyValue("--wa").trim()||"#c0392b";
+ax.strokeStyle=tx;ax.globalAlpha=0.35;ax.lineWidth=3;ax.beginPath();ax.arc(c,c,66,0,7);ax.stroke();ax.globalAlpha=1;
+if(!pos||!P[tgt]){ax.fillStyle=tx;ax.font="16px sans-serif";ax.textAlign="center";ax.fillText("GPS...",c,c+5);return}
+var t=P[tgt],dx=t.x-pos.x,dy=t.y-pos.y,d=Math.hypot(dx,dy);
+if(d<R()){ax.fillStyle=ok;ax.font="bold 70px sans-serif";ax.textAlign="center";ax.fillText("✓",c,c+24);return}
+var rel=(brg(dx,dy)-(hd==null?0:hd))*Math.PI/180;
+if(hd==null){ax.fillStyle=tx;ax.font="bold 16px sans-serif";ax.textAlign="center";ax.fillText("N",c,20)}
+ax.save();ax.translate(c,c);ax.rotate(rel);ax.beginPath();ax.moveTo(0,-56);ax.lineTo(30,10);ax.lineTo(10,10);ax.lineTo(10,48);ax.lineTo(-10,48);ax.lineTo(-10,10);ax.lineTo(-30,10);ax.closePath();ax.fillStyle=wa;ax.fill();ax.restore()}
+function upd(){
+if(pos){$("acc").textContent=pos.acc.toFixed(1)+" m ("+pos.n+" fix)";$("acc").className=pos.acc>6?"w":""}
+if(P.length){$("tvl").textContent="Target: corner "+(tgt+1)+" / "+P.length;
+if(pos){var t=P[tgt],dx=t.x-pos.x,dy=t.y-pos.y,d=Math.hypot(dx,dy);$("dist").textContent=d<R()?"✓ pahunch gaye":d.toFixed(1)+" m";
+$("dtx").textContent=dir(brg(dx,dy))+(hd==null?" · compass nahi (N = uttar)":" · tir phone ke saamne se");
+if(P.length>=3){$("pos").textContent=inside(pos)?"Andar":"Bahar";$("xt").textContent=edgeD(pos).toFixed(1)+" m"}}}
+var c=cover();$("cov").textContent=c==null?"-":c.toFixed(0)+" %";$("out").value=T.length?"lat,lon\n"+T.map(function(p){return p.la.toFixed(7)+","+p.lo.toFixed(7)}).join("\n"):"";draw();arrow()}
+function setHd(v){if(hd==null)hd=v;else{var dd=((v-hd+540)%360)-180;hd=(hd+dd*0.25+360)%360}}
+function onpos(g){var ac=g.coords.accuracy;if(ac>30)return;if(g.coords.heading!=null&&g.coords.speed>0.7)setHd(g.coords.heading);
+var la=g.coords.latitude,lo=g.coords.longitude;if(!P.length&&!T.length&&!buf.length)o={lat:la,lon:lo};
 var now=Date.now();buf.push({la:la,lo:lo,ac:ac,t:now});buf=buf.filter(function(b){return now-b.t<=8000}).slice(-8);
 var sw=0,sla=0,slo=0,mn=1e9;buf.forEach(function(b){var w=1/(b.ac*b.ac);sw+=w;sla+=w*b.la;slo+=w*b.lo;mn=Math.min(mn,b.ac)});
 la=sla/sw;lo=slo/sw;var ae=Math.max(mn*0.7,1/Math.sqrt(sw));
 if(smLa==null){smLa=la;smLo=lo}else{var qq=proj(la,lo),pp=proj(smLa,smLo),dd=Math.hypot(qq.x-pp.x,qq.y-pp.y),dt=Math.max(0.5,(now-smT)/1000);
 if(dd>2.5*dt+4&&rej<3){rej++}else{rej=0;var al=dd<ae*0.5?0.1:0.35;smLa+=al*(la-smLa);smLo+=al*(lo-smLo)}}
-smT=now;la=smLa;lo=smLo;var q=proj(la,lo);q.la=la;q.lo=lo;q.acc=ae;q.n=buf.length;pos=q;
-if(rec&&q.acc<=10){var l=T[T.length-1];if(!l||Math.hypot(l.x-q.x,l.y-q.y)>=1){T.push({x:q.x,y:q.y,la:la,lo:lo,t:now})}}
+smT=now;var q=proj(smLa,smLo);q.la=smLa;q.lo=smLo;q.acc=ae;q.n=buf.length;pos=q;
+$("gst").textContent="GPS chalu ✓ accuracy "+ae.toFixed(1)+" m"+(ae>5?" (5 m se kam hone tak ruken)":"");
+if(rec&&ae<=10){var l=T[T.length-1];if(!l||Math.hypot(l.x-q.x,l.y-q.y)>=1)T.push({x:q.x,y:q.y,la:q.la,lo:q.lo,t:now})}
 if(P[tgt]&&P.length>1&&Math.hypot(P[tgt].x-q.x,P[tgt].y-q.y)<R()){hit++;if(hit>=3&&tgt<P.length-1){tgt++;hit=0}}else hit=0;
 upd()}
-$("start").onclick=function(){if(!navigator.geolocation){alert("GPS support nahi hai");return}if(location.protocol!=="https:"&&location.hostname!=="localhost"){alert("Yeh page https website se nahi khula hai (file/WhatsApp se khola gaya). GPS ke liye isse GitHub Pages jaisi https site par rakhein.");return}if(wid!=null)return;wid=navigator.geolocation.watchPosition(onpos,function(e){alert("GPS error: "+e.message+" (Chrome me link kholein aur Location allow karein)")},{enableHighAccuracy:true,maximumAge:0,timeout:20000})};
-$("stop").onclick=function(){buf=[];smLa=null;if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}};
+$("start").onclick=function(){if(!navigator.geolocation){alert("GPS support nahi hai");return}
+if(location.protocol!=="https:"&&location.hostname!=="localhost"){alert("Yeh page https website se nahi khula hai. GPS ke liye GitHub Pages wala link kholein.");return}
+if(wid!=null)return;$("gst").textContent="GPS shuru ho raha hai...";wid=navigator.geolocation.watchPosition(onpos,function(e){alert("GPS error: "+e.message+" (Chrome me Location allow karein)")},{enableHighAccuracy:true,maximumAge:0,timeout:20000})};
+$("stop").onclick=function(){buf=[];smLa=null;if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}$("gst").textContent="GPS band hai."};
 $("rec").onclick=function(){rec=!rec;this.textContent="Track record: "+(rec?"ON":"OFF")};
 $("next").onclick=function(){if(P.length){tgt=(tgt+1)%P.length;upd()}};
 $("prev").onclick=function(){if(P.length){tgt=(tgt-1+P.length)%P.length;upd()}};
-$("arr").oninput=function(){$("arrv").textContent=this.value};$("zi").onclick=function(){view.sc*=1.5;draw()};$("zo").onclick=function(){view.sc/=1.5;draw()};$("fl").onclick=function(){follow=!follow;this.textContent="Follow: "+(follow?"ON":"OFF");draw()};$("zm").onclick=function(){follow=false;$("fl").textContent="Follow: OFF";fit();draw()};$("anc").onclick=function(){if(!pos||!P[tgt]){alert("Pehle Start GPS karein aur polygon load karein");return}
-var dx=pos.x-P[tgt].x,dy=pos.y-P[tgt].y,cs=111320*Math.cos(o.lat*Math.PI/180);
-P.forEach(function(p){p.x+=dx;p.y+=dy;p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});
-$("pts").value=P.map(function(p){return p.la.toFixed(7)+", "+p.lo.toFixed(7)}).join("\n");st();hit=0;
-if(tgt<P.length-1)tgt++;upd()};
-$("load").onclick=build;$("tol").oninput=function(){$("tolv").textContent=this.value;upd()};
+$("zi").onclick=function(){view.sc*=1.5;draw()};$("zo").onclick=function(){view.sc/=1.5;draw()};
+$("fl").onclick=function(){follow=!follow;this.textContent="Follow: "+(follow?"ON":"OFF");draw()};
+$("zm").onclick=function(){follow=false;$("fl").textContent="Follow: OFF";fit();draw()};
+$("arr").oninput=function(){$("arrv").textContent=this.value};$("tol").oninput=function(){$("tolv").textContent=this.value;upd()};
+$("load").onclick=function(){build();if(P.length){tab(2);upd()}};
 $("clr").onclick=function(){$("pts").value="";P=[];info();st();draw()};
 $("clrt").onclick=function(){T=[];upd()};
-$("addgps").onclick=function(){if(!pos){alert("Pehle Start GPS dabayein");return}$("pts").value+=($("pts").value&&!/\n$/.test($("pts").value)?"\n":"")+pos.la.toFixed(7)+", "+pos.lo.toFixed(7);build()};
 $("copy").onclick=function(){var t=$("out");t.removeAttribute("readonly");t.select();try{document.execCommand("copy")}catch(e){}t.setAttribute("readonly","")};
+$("anc").onclick=function(){if(!pos||!P[tgt]){alert("Pehle Start GPS karein aur polygon load karein");return}
+var dx=pos.x-P[tgt].x,dy=pos.y-P[tgt].y,cs=111320*Math.cos(o.lat*Math.PI/180);
+P.forEach(function(p){p.x+=dx;p.y+=dy;p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});
+$("pts").value=P.map(function(p){return p.la.toFixed(7)+", "+p.lo.toFixed(7)}).join("\n");st();hit=0;if(tgt<P.length-1)tgt++;upd()};
 $("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var s=String(r.result),out=[];
 var km=s.match(/<coordinates>([\s\S]*?)<\/coordinates>/i);
 if(km){km[1].trim().split(/\s+/).forEach(function(c){var a=c.split(",");if(a.length>=2)out.push(a[1]+", "+a[0])})}
 else if(/"coordinates"/.test(s)){try{var j=JSON.parse(s),c=[];(function w(x){if(Array.isArray(x)){if(typeof x[0]==="number"){c.push(x)}else x.forEach(w)}else if(x&&typeof x==="object"){Object.keys(x).forEach(function(k){w(x[k])})}})(j.type==="FeatureCollection"?j.features[0].geometry.coordinates:(j.geometry?j.geometry.coordinates:j.coordinates));c.forEach(function(a){out.push(a[1]+", "+a[0])})}catch(e){alert("GeoJSON padh nahi paya")}}
 else out=s.split(/\n/);
-$("pts").value=out.join("\n");build()};r.readAsText(f)};
-var S={img:null,v:[],mk:null,d:[],mode:"v"},sc=$("sc"),sx=sc.getContext("2d");
-function sd(){sx.clearRect(0,0,sc.width,sc.height);if(S.img)sx.drawImage(S.img,0,0,sc.width,sc.height);
+$("pts").value=out.join("\n");build();if(P.length){tab(2);upd()}};r.readAsText(f)};
+function tab(n){$("v1").hidden=n!==1;$("v2").hidden=n!==2;$("t1").className=n===1?"on":"";$("t2").className=n===2?"on":"";if(n===2){view.set=false;draw();arrow()}}
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+/* ---- Taiyari wizard: screenshot se points ---- */
+var BAN={2:"③ Polygon ke har corner par ek-ek karke tap karein (ghumte kram me). Poore hone par neeche \"Corner ho gaye\" dabayein.",3:"④ Ab marker pin ki NOK (neeche ka sira) par tap karein.",4:"⑤ Ab do aise corner tap karein jinka asli fasla aapko pata hai.",5:"⑥ Un do corner ke beech asli doori (meter me) likhein.",6:"⑦ Wahin khade rahkar \"Abhi ka GPS marker ke liye lein\" dabayein.",7:"⑧ Ab \"Points banayein\" dabayein."};
+function setStg(n){stg=n;$("ban").textContent=BAN[n]||"";$("bCor").hidden=n!==2;$("mu").hidden=!(n>=2&&n<=4);$("dRow").hidden=n<5;$("bGps").hidden=n<6;$("bBuild").hidden=n<7}
+function sd(){sx.clearRect(0,0,scv.width,scv.height);if(S.img)sx.drawImage(S.img,0,0,scv.width,scv.height);
 if(S.v.length){sx.beginPath();S.v.forEach(function(p,i){i?sx.lineTo(p.x,p.y):sx.moveTo(p.x,p.y)});sx.closePath();sx.strokeStyle="#00c853";sx.lineWidth=2;sx.stroke();S.v.forEach(function(p,i){sx.fillStyle="#00c853";sx.beginPath();sx.arc(p.x,p.y,5,0,7);sx.fill();sx.fillStyle="#fff";sx.strokeStyle="#000";sx.lineWidth=3;sx.font="bold 18px sans-serif";sx.strokeText(i+1,p.x+7,p.y-7);sx.fillText(i+1,p.x+7,p.y-7)})}
 if(S.mk){sx.fillStyle="#ff1744";sx.beginPath();sx.arc(S.mk.x,S.mk.y,7,0,7);sx.fill()}
 if(S.d.length){sx.strokeStyle="#2979ff";sx.fillStyle="#2979ff";sx.lineWidth=2;sx.beginPath();S.d.forEach(function(p,i){i?sx.lineTo(p.x,p.y):sx.moveTo(p.x,p.y)});sx.stroke();S.d.forEach(function(p){sx.beginPath();sx.arc(p.x,p.y,6,0,7);sx.fill()})}}
-function sm(m,t){S.mode=m;$("smode").textContent=t}
-$("mv").onclick=function(){sm("v","Mode ①: polygon ke corner ek-ek karke tap karein (ghumte kram me)")};
-$("mm").onclick=function(){sm("m","Mode ②: blue/orange pin ki NOK (neeche ka sira) tap karein")};
-$("md").onclick=function(){S.d=[];sd();sm("d","Mode ③: do corner tap karein jinka asli fasla aapko pata hai, phir fasla (m) likhein")};
-$("mu").onclick=function(){if(S.mode==="v")S.v.pop();else if(S.mode==="d")S.d.pop();else S.mk=null;sd()};
-$("shot").onchange=function(){var f=this.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){S.img=im;sc.width=640;sc.height=Math.round(640*im.height/im.width);S.v=[];S.mk=null;S.d=[];sd();sm("v","Mode ①: polygon ke corner ek-ek karke tap karein")};im.src=u};
-sc.addEventListener("click",function(e){if(!S.img)return;var r=sc.getBoundingClientRect(),p={x:(e.clientX-r.left)*sc.width/r.width,y:(e.clientY-r.top)*sc.height/r.height};if(S.mode==="v")S.v.push(p);else if(S.mode==="m")S.mk=p;else{if(S.d.length>=2)S.d=[];S.d.push(p)}sd()});
-$("mg").onclick=function(){if(!pos){alert("Pehle upar Start GPS dabayein");return}$("mgps").value=pos.la.toFixed(7)+", "+pos.lo.toFixed(7)};
-$("sgo").onclick=function(){var g=($("mgps").value.match(/-?\d+\.\d+/g)||[]).map(Number),m=+$("sdist").value;
-if(S.v.length<3||!S.mk||S.d.length<2||!m||g.length<2){alert("Kam se kam 3 corner, marker, do corner ki doori aur marker ka GPS chahiye");return}
-var la=g[0],lo=g[1];if(la>60&&lo<40){var c=la;la=lo;lo=c}
-var dp=Math.hypot(S.d[0].x-S.d[1].x,S.d[0].y-S.d[1].y);if(!dp){alert("Do alag corner tap karein");return}var k=m/dp;
-$("pts").value=S.v.map(function(p){var e=(p.x-S.mk.x)*k,n=-(p.y-S.mk.y)*k;return(la+n/110574).toFixed(7)+", "+(lo+e/(111320*Math.cos(la*Math.PI/180))).toFixed(7)}).join("\n");build();window.scrollTo(0,0)};
-try{var sv=localStorage.getItem("gwh_pts");if(sv){$("pts").value=sv;build()}}catch(e){}
-window.addEventListener("deviceorientationabsolute",function(e){if(e.alpha!=null)hd=(360-e.alpha)%360},true);
-function tick(){if(pos){if(!dpos)dpos={x:pos.x,y:pos.y};var dx=pos.x-dpos.x,dy=pos.y-dpos.y;if(Math.abs(dx)+Math.abs(dy)>0.005){dpos.x+=dx*0.12;dpos.y+=dy*0.12;draw()}}requestAnimationFrame(tick)}
-tick();draw();window.addEventListener("resize",draw);
+$("shot").onchange=function(){var f=this.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){S.img=im;scv.width=640;scv.height=Math.round(640*im.height/im.width);S.v=[];S.mk=null;S.d=[];MG=null;$("gv").textContent="";$("sdist").value="";$("wiz").hidden=false;sd();setStg(2)};im.src=u};
+scv.addEventListener("click",function(e){if(!S.img)return;var r=scv.getBoundingClientRect(),p={x:(e.clientX-r.left)*scv.width/r.width,y:(e.clientY-r.top)*scv.height/r.height};
+if(stg===2)S.v.push(p);else if(stg===3){S.mk=p;setStg(4)}else if(stg===4){S.d.push(p);if(S.d.length>=2){setStg(5);$("sdist").focus()}}sd()});
+$("bCor").onclick=function(){if(S.v.length<3){alert("Kam se kam 3 corner tap karein");return}setStg(3)};
+$("mu").onclick=function(){if(stg===2)S.v.pop();else if(stg===3)setStg(2);else if(stg===4){if(S.d.length)S.d.pop();else{S.mk=null;setStg(3)}}sd()};
+$("sdist").oninput=function(){if(+this.value>0&&stg===5)setStg(6)};
+$("bGps").onclick=function(){if(!pos){alert("Pehle Step 1 me Start GPS dabayein aur accuracy aane dein");return}MG={la:pos.la,lo:pos.lo};$("gv").textContent="Marker GPS: "+MG.la.toFixed(7)+", "+MG.lo.toFixed(7)+" (accuracy "+pos.acc.toFixed(1)+" m)";setStg(7)};
+$("bBuild").onclick=function(){var m=+$("sdist").value;if(S.v.length<3||!S.mk||S.d.length<2||!(m>0)||!MG){alert("Kuch step adhura hai: corner, marker, do corner, doori aur marker GPS chahiye");return}
+var la=MG.la,lo=MG.lo,dp=Math.hypot(S.d[0].x-S.d[1].x,S.d[0].y-S.d[1].y);if(!dp){alert("Do alag corner tap karein");return}var k=m/dp;
+$("pts").value=S.v.map(function(p){var e=(p.x-S.mk.x)*k,n=-(p.y-S.mk.y)*k;return(la+n/110574).toFixed(7)+", "+(lo+e/(111320*Math.cos(la*Math.PI/180))).toFixed(7)}).join("\n");
+build();follow=true;$("fl").textContent="Follow: ON";tab(2);upd()};
+/* ---- compass ---- */
+function ch(a,b,g){var r=Math.PI/180,x=b*r,y=g*r,z=a*r,cY=Math.cos(y),cZ=Math.cos(z),sX=Math.sin(x),sY=Math.sin(y),sZ=Math.sin(z),Vx=-cZ*sY-sZ*sX*cY,Vy=-sZ*sY+cZ*sX*cY,h=Math.atan(Vx/Vy);if(Vy<0)h+=Math.PI;else if(Vx<0)h+=2*Math.PI;return h*180/Math.PI}
+window.addEventListener("deviceorientationabsolute",function(e){if(e.alpha!=null&&e.beta!=null&&e.gamma!=null)setHd(ch(e.alpha,e.beta,e.gamma))},true);
+function tick(){var ch2=false;if(pos){if(!dpos)dpos={x:pos.x,y:pos.y};var dx=pos.x-dpos.x,dy=pos.y-dpos.y;if(Math.abs(dx)+Math.abs(dy)>0.005){dpos.x+=dx*0.12;dpos.y+=dy*0.12;ch2=true}}
+if(hd!=null&&Math.abs(hd-lastHd)>1){lastHd=hd;ch2=true}
+if(ch2&&!$("v2").hidden){draw();arrow()}requestAnimationFrame(tick)}
+try{var sv=localStorage.getItem("gwh_pts");if(sv){$("pts").value=sv;build();if(P.length){tab(2);upd()}}}catch(e){}
+tick();draw();arrow();window.addEventListener("resize",draw);
 })();
 </script>
 </body>
