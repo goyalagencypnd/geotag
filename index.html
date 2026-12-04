@@ -40,7 +40,7 @@ summary{font-weight:600;padding:4px 0}input[type=range]{width:100%}
 <div class="ban" id="ban"></div>
 <canvas id="scv" width="640" height="400" style="height:auto"></canvas>
 <div><button class="s" id="bCor" hidden>✔ Corner ho gaye →</button><button class="s" id="mu" hidden>↶ Pichla hatayein</button></div>
-<div id="dRow" hidden style="margin-top:8px"><div class="k">Un do corner ke beech asli doori (meter)</div><input id="sdist" type="number" step="0.1" inputmode="decimal" placeholder="jaise 12.5"></div>
+<div id="dRow" hidden style="margin-top:8px"><div class="k">Un do corner ke beech asli doori (meter)</div><input id="sdist" type="number" step="0.1" inputmode="decimal" placeholder="jaise 12.5"><button class="s" id="bUnk" style="margin-top:6px">Doori pata nahi (10 m maan lein)</button><div class="k">Pata na ho to andaza chalega. Baad me Chalna tab me do corner par khade hokar "Mai is corner par hu" dabane se size apne aap theek ho jayega.</div></div>
 <button id="bGps" hidden style="margin-top:8px">📍 Abhi ka GPS marker ke liye lein</button>
 <div class="k" id="gv"></div>
 <button id="bBuild" hidden style="margin-top:8px">✔ Points banayein</button>
@@ -61,11 +61,13 @@ summary{font-weight:600;padding:4px 0}input[type=range]{width:100%}
 <canvas id="cv" width="640" height="700"></canvas>
 <div style="margin-top:6px">
 <button class="s" id="prev">«</button><button class="s" id="next">Agla »</button>
-<button class="s" id="zi">＋</button><button class="s" id="zo">－</button>
-<button class="s" id="fl">Follow: ON</button><button class="s" id="zm">Polygon par</button>
+<button class="s" id="zz">＋＋</button><button class="s" id="zi">＋</button><button class="s" id="zo">－</button>
+<button class="s" id="fl">Follow: ON</button><button class="s" id="zm">Polygon par</button><button class="on" id="za">Auto zoom</button>
 </div>
 <button id="anc" style="background:#c0392b;width:100%;margin-top:6px;padding:14px">Mai is corner par hu ✓</button>
-<div class="k" style="margin-top:4px">Jis corner par sach me khade hain, wahan yeh dabayein. Polygon wahin jam jayega aur agla corner target banega.</div>
+<div class="k" style="margin-top:4px">Jis corner par sach me khade hain wahan 10 second ruk kar yeh dabayein. <b>Do alag corner par dabane se polygon ka size aur disha apne aap theek ho jata hai.</b></div>
+<div class="k" id="ainfo">Anchor: koi nahi</div>
+<div style="margin-top:6px"><button class="s" id="mvb">Polygon khiskayein: OFF</button><button class="s" id="rl">↺ 5°</button><button class="s" id="rr">↻ 5°</button><button class="s" id="sp2">Bada ×2</button><button class="s" id="sp">Bada +10%</button><button class="s" id="sm">Chhota −10%</button><button class="s" id="ra">Anchor hatayein</button></div>
 <div class="g">
 <div><div class="k">Polygon se sthiti</div><div class="v" id="pos">-</div></div>
 <div><div class="k">Nearest line se doori</div><div class="v" id="xt">-</div></div>
@@ -85,7 +87,8 @@ summary{font-weight:600;padding:4px 0}input[type=range]{width:100%}
 (function(){
 var $=function(i){return document.getElementById(i)};
 var P=[],T=[],pos=null,dpos=null,hd=null,tgt=0,wid=null,rec=false,follow=true,o={lat:0,lon:0};
-var view={set:false,sc:20,cx:0,cy:0},buf=[],smLa=null,smLo=null,smT=0,rej=0,hit=0,lastHd=-1,stg=0;
+var view={set:false,man:false,sc:20,cx:0,cy:0},buf=[],smLa=null,smLo=null,smT=0,rej=0,hit=0,lastHd=-1,stg=0;
+var P0=null,A=[],lastA=null,drag=null,mvOn=false;
 var S={img:null,v:[],mk:null,d:[]},MG=null;
 var cv=$("cv"),cx=cv.getContext("2d"),scv=$("scv"),sx=scv.getContext("2d"),ar=$("ar"),ax=ar.getContext("2d");
 function proj(la,lo){return{x:(lo-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(la-o.lat)*110574}}
@@ -95,7 +98,7 @@ function parse(t){var r=[];t.split(/\n/).forEach(function(l){var m=l.match(/-?\d
 function rp(p){var q=proj(p.la,p.lo);q.la=p.la;q.lo=p.lo;q.acc=p.acc;q.n=p.n;q.t=p.t;return q}
 function build(){var r=parse($("pts").value);if(!r.length){P=[];info();draw();return}
 o={lat:r[0].la,lon:r[0].lo};P=r.map(rp);if(P.length>1){var f=P[0],l=P[P.length-1];if(Math.hypot(f.x-l.x,f.y-l.y)<0.01)P.pop()}
-view.set=false;dpos=null;tgt=0;T=T.map(rp);if(pos)pos=rp(pos);info();st();draw()}
+P0=P.map(function(p){return{x:p.x,y:p.y}});A=[];lastA=null;view.set=false;dpos=null;tgt=0;T=T.map(rp);if(pos)pos=rp(pos);info();st();draw()}
 function area(){var a=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];a+=p.x*q.y-q.x*p.y}return Math.abs(a)/2}
 function peri(){var s=0,n=P.length;for(var i=0;i<n;i++){var p=P[i],q=P[(i+1)%n];s+=Math.hypot(p.x-q.x,p.y-q.y)}return s}
 function info(){var ex=0;if(P.length){var xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y});ex=Math.max(Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys))}
@@ -112,17 +115,17 @@ for(var i=0;i<n;i++){var a=P[i],b=P[(i+1)%n],l=Math.hypot(b.x-a.x,b.y-a.y),k=Mat
 for(var s=0;s<k;s++){var q={x:a.x+(b.x-a.x)*s/k,y:a.y+(b.y-a.y)*s/k};tot++;var m=1e9;for(var j=0;j<T.length;j++){var d=Math.hypot(q.x-T[j].x,q.y-T[j].y);if(d<m)m=d;if(m<=tol)break}if(m<=tol)ok++}}
 return tot?ok/tot*100:null}
 function fit(){var q=P.length?P:(pos?[pos]:[]);if(!q.length)return;var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;q.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
-var sw=Math.max(x1-x0,8),sh=Math.max(y1-y0,8);view.sc=Math.min((cv.width-80)/sw,(cv.height-80)/sh);view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.set=true}
+var sw=Math.max(x1-x0,2),sh=Math.max(y1-y0,2);view.sc=Math.min((cv.width-80)/sw,(cv.height-80)/sh);view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;view.set=true}
 function draw(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);var pts=P.concat(T);if(pos)pts.push(pos);
 if(!pts.length){cx.fillStyle="#888";cx.font="26px sans-serif";cx.fillText("Pehle Taiyari me points banayein",20,50);return}
-if(!view.set)fit();var sc=view.sc,cxm=view.cx,cym=view.cy;if(follow&&dpos){cxm=dpos.x;cym=dpos.y}
+if(!view.set)fit();var sc=view.sc,cxm=view.cx,cym=view.cy;if(follow&&dpos){cxm=dpos.x;cym=dpos.y;if(P[tgt]&&!view.man){sc=Math.max(2,Math.min(sc,(W/2-70)/Math.max(Math.abs(P[tgt].x-dpos.x),1),(H/2-70)/Math.max(Math.abs(P[tgt].y-dpos.y),1)))}}view.cur=sc;
 function X(p){return W/2+(p.x-cxm)*sc}function Y(p){return H/2-(p.y-cym)*sc}
 var cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue("--ac").trim()||"#1f7a4d",tx=cs.getPropertyValue("--tx").trim()||"#222",wa=cs.getPropertyValue("--wa").trim()||"#c0392b";
 if(P.length>1){cx.beginPath();P.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.closePath();cx.fillStyle=cs.getPropertyValue("--pl").trim()||"#1f7a4d33";cx.fill();cx.lineWidth=3;cx.strokeStyle=ac;cx.stroke()}
 if(T.length>1){cx.beginPath();T.forEach(function(p,i){i?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p))});cx.lineWidth=2;cx.strokeStyle="#e08a00";cx.stroke()}
-P.forEach(function(p,i){cx.beginPath();cx.arc(X(p),Y(p),i===tgt?12:7,0,7);cx.fillStyle=i===tgt?wa:ac;cx.fill();cx.fillStyle=tx;cx.font="bold 24px sans-serif";cx.fillText(i+1,X(p)+10,Y(p)-10)});
+P.forEach(function(p,i){cx.beginPath();cx.arc(X(p),Y(p),i===tgt?11:(P.length>12?4:7),0,7);cx.fillStyle=i===tgt?wa:ac;cx.fill();cx.fillStyle=tx;cx.font="bold 24px sans-serif";if(P.length<=12||Math.abs(i-tgt)<=1||i===0)cx.fillText(i+1,X(p)+10,Y(p)-10)});
 if(pos){var q0=dpos||pos;if(P[tgt]){cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(X(q0),Y(q0));cx.lineTo(X(P[tgt]),Y(P[tgt]));cx.strokeStyle=wa;cx.lineWidth=2;cx.stroke();cx.setLineDash([])}
-cx.beginPath();cx.arc(X(q0),Y(q0),Math.max(6,(pos.acc||3)*sc),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(q0),Y(q0),9,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke();
+cx.beginPath();cx.arc(X(q0),Y(q0),Math.min(160,Math.max(6,(pos.acc||3)*sc)),0,7);cx.fillStyle="#1a73e822";cx.fill();cx.beginPath();cx.arc(X(q0),Y(q0),9,0,7);cx.fillStyle="#1a73e8";cx.fill();cx.strokeStyle="#fff";cx.lineWidth=3;cx.stroke();
 if(hd!=null){var a=hd*Math.PI/180,px=X(q0),py=Y(q0);cx.beginPath();cx.moveTo(px+Math.sin(a)*34,py-Math.cos(a)*34);cx.lineTo(px+Math.sin(a+2.5)*16,py-Math.cos(a+2.5)*16);cx.lineTo(px+Math.sin(a-2.5)*16,py-Math.cos(a-2.5)*16);cx.closePath();cx.fillStyle="#1a73e8";cx.fill()}}
 cx.fillStyle=tx;cx.font="20px sans-serif";var m=Math.pow(10,Math.floor(Math.log10(70/sc))),bar=m*sc;cx.fillRect(14,H-24,bar,4);cx.fillText(m+" m",14,H-32)}
 function arrow(){var W=150,c=W/2;ax.clearRect(0,0,W,W);var cs=getComputedStyle(document.documentElement),tx=cs.getPropertyValue("--tx").trim()||"#222",ok="#2ecc71",wa=cs.getPropertyValue("--wa").trim()||"#c0392b";
@@ -160,18 +163,33 @@ $("stop").onclick=function(){buf=[];smLa=null;if(wid!=null){navigator.geolocatio
 $("rec").onclick=function(){rec=!rec;this.textContent="Track record: "+(rec?"ON":"OFF")};
 $("next").onclick=function(){if(P.length){tgt=(tgt+1)%P.length;upd()}};
 $("prev").onclick=function(){if(P.length){tgt=(tgt-1+P.length)%P.length;upd()}};
-$("zi").onclick=function(){view.sc*=1.5;draw()};$("zo").onclick=function(){view.sc/=1.5;draw()};
+function zz(f){if(!view.man){view.sc=view.cur||view.sc;view.man=true}view.sc=Math.max(0.5,Math.min(2000,view.sc*f));$("za").className="s";draw()}
+$("zi").onclick=function(){zz(1.6)};$("zo").onclick=function(){zz(1/1.6)};$("zz").onclick=function(){zz(5)};
+$("za").onclick=function(){view.man=false;fit();$("za").className="on";draw()};
 $("fl").onclick=function(){follow=!follow;this.textContent="Follow: "+(follow?"ON":"OFF");draw()};
-$("zm").onclick=function(){follow=false;$("fl").textContent="Follow: OFF";fit();draw()};
+$("zm").onclick=function(){view.man=false;follow=false;$("fl").textContent="Follow: OFF";fit();draw()};
 $("arr").oninput=function(){$("arrv").textContent=this.value};$("tol").oninput=function(){$("tolv").textContent=this.value;upd()};
 $("load").onclick=function(){build();if(P.length){tab(2);upd()}};
 $("clr").onclick=function(){$("pts").value="";P=[];info();st();draw()};
 $("clrt").onclick=function(){T=[];upd()};
 $("copy").onclick=function(){var t=$("out");t.removeAttribute("readonly");t.select();try{document.execCommand("copy")}catch(e){}t.setAttribute("readonly","")};
+function applyA(){if(!P0||!A.length)return;var cs=111320*Math.cos(o.lat*Math.PI/180),n=A.length,zx=0,zy=0,wx=0,wy=0;
+A.forEach(function(q){zx+=P0[q.i].x;zy+=P0[q.i].y;wx+=q.x;wy+=q.y});zx/=n;zy/=n;wx/=n;wy/=n;var a={r:1,i:0};
+if(n>=2){var nr=0,ni=0,dn=0;A.forEach(function(q){var zr=P0[q.i].x-zx,zi=P0[q.i].y-zy,wr=q.x-wx,wi=q.y-wy;nr+=zr*wr+zi*wi;ni+=zr*wi-zi*wr;dn+=zr*zr+zi*zi});if(dn>=9)a={r:nr/dn,i:ni/dn}}
+var bx=wx-(a.r*zx-a.i*zy),by=wy-(a.r*zy+a.i*zx);
+P.forEach(function(p,k){var z=P0[k];p.x=a.r*z.x-a.i*z.y+bx;p.y=a.r*z.y+a.i*z.x+by;p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});lastA=a;}
+function ainfo(){var t="Anchor: koi nahi";if(A.length){t="Anchor corner: "+A.map(function(q){return q.i+1}).join(", ");if(A.length>=2&&lastA&&(lastA.r!==1||lastA.i!==0))t+=" | size x"+Math.hypot(lastA.r,lastA.i).toFixed(2)+", ghumav "+Math.round(Math.atan2(lastA.i,lastA.r)*180/Math.PI)+"°";else if(A.length>=2)t+=" (corner bahut paas hain, size nahi badla)"}$("ainfo").textContent=t}
+function rebase(){var cs=111320*Math.cos(o.lat*Math.PI/180);P.forEach(function(p){p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});P0=P.map(function(p){return{x:p.x,y:p.y}});A=[];lastA=null;ainfo()}
+function tf(sk,deg){if(!P.length)return;var x=0,y=0;P.forEach(function(p){x+=p.x;y+=p.y});x/=P.length;y/=P.length;var r=deg*Math.PI/180,co=Math.cos(r),si=Math.sin(r);P.forEach(function(p){var dx=p.x-x,dy=p.y-y;p.x=x+sk*(dx*co-dy*si);p.y=y+sk*(dx*si+dy*co)});rebase();info();upd()}
 $("anc").onclick=function(){if(!pos||!P[tgt]){alert("Pehle Start GPS karein aur polygon load karein");return}
-var dx=pos.x-P[tgt].x,dy=pos.y-P[tgt].y,cs=111320*Math.cos(o.lat*Math.PI/180);
-P.forEach(function(p){p.x+=dx;p.y+=dy;p.la=o.lat+p.y/110574;p.lo=o.lon+p.x/cs});
-$("pts").value=P.map(function(p){return p.la.toFixed(7)+", "+p.lo.toFixed(7)}).join("\n");st();hit=0;if(tgt<P.length-1)tgt++;upd()};
+A=A.filter(function(q){return q.i!==tgt});A.push({i:tgt,x:pos.x,y:pos.y});applyA();ainfo();info();hit=0;if(tgt<P.length-1)tgt++;upd()};
+$("ra").onclick=function(){if(!P0)return;P.forEach(function(p,k){p.x=P0[k].x;p.y=P0[k].y});A=[];lastA=null;rebase();upd()};
+$("rl").onclick=function(){tf(1,5)};$("rr").onclick=function(){tf(1,-5)};$("sp2").onclick=function(){tf(2,0)};$("sp").onclick=function(){tf(1.1,0)};$("sm").onclick=function(){tf(1/1.1,0)};
+$("mvb").onclick=function(){mvOn=!mvOn;this.textContent="Polygon khiskayein: "+(mvOn?"ON":"OFF");cv.style.touchAction=mvOn?"none":"auto"};
+cv.addEventListener("pointerdown",function(e){if(!mvOn||!P.length)return;drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+cv.addEventListener("pointermove",function(e){if(!drag)return;var r=cv.getBoundingClientRect(),k=cv.width/r.width/(view.cur||view.sc),dx=(e.clientX-drag.x)*k,dy=-(e.clientY-drag.y)*k;drag.x=e.clientX;drag.y=e.clientY;P.forEach(function(p){p.x+=dx;p.y+=dy});rebase();draw()});
+cv.addEventListener("pointerup",function(){drag=null});cv.addEventListener("pointercancel",function(){drag=null});
+$("bUnk").onclick=function(){$("sdist").value="10";if(stg===5)setStg(6)};
 $("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var s=String(r.result),out=[];
 var km=s.match(/<coordinates>([\s\S]*?)<\/coordinates>/i);
 if(km){km[1].trim().split(/\s+/).forEach(function(c){var a=c.split(",");if(a.length>=2)out.push(a[1]+", "+a[0])})}
